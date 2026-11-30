@@ -32,6 +32,7 @@ Commands:
   run            Run an activity on device specified by the intent
   reboot         Reboot the device
   install        Install an APK on device
+  packages       List installed packages by type
   framebuffer    Dump framebuffer of device
   host-features  List available server features
   list           List a directory on device
@@ -53,16 +54,29 @@ Device commands via USB, no server needed
 Usage: adb_cli usb [OPTIONS] --vendor-id <VID> --product-id <PID> <COMMAND>
 
 Commands:
-  shell   Spawn an interactive shell or run a list of commands on the device
-  pull    Pull a file from device
-  push    Push a file on device
-  stat    Stat a file on device
-  reboot  Reboot the device
-  help    Print this message or the help of the given subcommand(s)
+  shell     Spawn an interactive shell or run a list of commands on the device
+  pull      Pull a file from device
+  push      Push a file on device
+  stat      Stat a file on device
+  reboot    Reboot the device
+  packages  List installed packages by type
+  help      Print this message or the help of the given subcommand(s)
 
 Options:
   -v, --vendor-id <VID>                    Hexadecimal vendor id of this USB device
   -p, --product-id <PID>                   Hexadecimal product id of this USB device
   -k, --private-key <PATH_TO_PRIVATE_KEY>  Path to a custom private key to use for authentication
   -h, --help                               Print help
+```
+
+### List installed packages
+
+Use `packages` with `local`, `usb`, or `tcp` to list system packages and
+user-installed packages in separate sections. The user-installed section uses
+Android's third-party (non-system) classification. The command defaults to
+Android user `0`. Pass `--user` with a numeric Android user ID to select another
+user or profile the device permits the ADB shell to access.
+
+```shell
+adb_cli local packages --user 10
 ```
