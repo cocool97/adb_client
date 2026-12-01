@@ -202,7 +202,7 @@ fn rejects_invalid_android_user_ids_before_connecting() {
             .output()
             .unwrap();
         assert_eq!(output.status.code(), Some(2));
-        assert!(output.stdout.is_empty());
+        assert_eq!(output.stdout.as_slice(), b"");
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             stderr.contains("--user") && stderr.contains(user),
@@ -246,7 +246,7 @@ fn reports_denied_package_queries_without_printing_partial_results() {
             ],
         );
         assert!(!output.status.success());
-        assert!(output.stdout.is_empty());
+        assert_eq!(output.stdout.as_slice(), b"");
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains(permission_error), "{stderr}");
     }
@@ -271,5 +271,5 @@ fn rejects_a_disconnected_shell_without_printing_partial_results() {
     );
 
     assert!(!output.status.success());
-    assert!(output.stdout.is_empty());
+    assert_eq!(output.stdout.as_slice(), b"");
 }
