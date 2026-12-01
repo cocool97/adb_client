@@ -1,5 +1,7 @@
 #![doc = include_str!("../README.md")]
 
+#[cfg(windows)]
+mod adb_console;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod adb_termios;
 
@@ -14,6 +16,8 @@ use adb_client::server_device::ADBServerDevice;
 use adb_client::tcp::ADBTcpDevice;
 use adb_client::usb::{ADBDeviceInfo, ADBUSBDevice, find_all_connected_adb_devices};
 
+#[cfg(windows)]
+use adb_console::ADBConsole;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use adb_termios::ADBTermios;
 
@@ -52,7 +56,13 @@ fn run_command(
                     device.shell(Box::new(std::io::stdin()), Box::new(std::io::stdout()))?;
                 }
 
-                #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+                #[cfg(windows)]
+                {
+                    let _adb_console = ADBConsole::set_raw();
+                    device.shell(Box::new(std::io::stdin()), Box::new(std::io::stdout()))?;
+                }
+
+                #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
                 {
                     device.shell(Box::new(std::io::stdin()), Box::new(std::io::stdout()))?;
                 }
