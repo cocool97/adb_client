@@ -24,6 +24,12 @@ tabwriter = { version = "1.4.1" }
 [target.'cfg(unix)'.dependencies]
 termios = { version = "0.3.3" }
 
+[target.'cfg(windows)'.dependencies]
+winapi-util = { version = "0.1.11" }
+windows-sys = { version = "0.61.2", features = [
+    "Win32_System_Console",
+] }
+
 #####################################
 # Debian package build instructions #
 #####################################
