@@ -24,7 +24,7 @@ use adb_termios::ADBTermios;
 use clap::Parser;
 use handlers::{
     handle_emulator_commands, handle_forward_command, handle_host_commands, handle_local_commands,
-    handle_reverse_command,
+    handle_packages_command, handle_reverse_command,
 };
 use models::{DeviceCommands, LocalCommand, MainCommand, Opts};
 use std::collections::HashMap;
@@ -111,6 +111,7 @@ fn run_command(
             log::info!("Starting installation of APK {}...", path.display());
             device.install(&path, user.as_deref())?;
         }
+        DeviceCommands::Packages { user } => handle_packages_command(device, user)?,
         DeviceCommands::Uninstall { package, user } => {
             log::info!("Uninstalling the package {package}...");
             device.uninstall(&package, user.as_deref())?;

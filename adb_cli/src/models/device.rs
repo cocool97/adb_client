@@ -41,6 +41,12 @@ pub enum DeviceCommands {
         /// Path to APK file. Extension must be ".apk"
         path: PathBuf,
     },
+    /// List installed packages by type
+    Packages {
+        /// Android user ID whose installed packages to list
+        #[arg(short, long, default_value_t = 0, value_parser = clap::value_parser!(i32).range(0..))]
+        user: i32,
+    },
     /// Uninstall a package from the device
     Uninstall {
         /// User id of the package to uninstall
