@@ -3,9 +3,10 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use num_bigint::{BigUint, ModInverse};
 use num_traits::FromPrimitive;
 use num_traits::cast::ToPrimitive;
+use rand::rngs::SysRng;
 use rsa::pkcs8::DecodePrivateKey;
 use rsa::traits::PublicKeyParts;
-use rsa::{Pkcs1v15Sign, RsaPrivateKey};
+use rsa::{Pkcs1v15Sign, PrivateKey};
 use std::fs::read_to_string;
 use std::path::Path;
 
@@ -48,19 +49,20 @@ impl ADBRsaInternalPublicKey {
 
 #[derive(Debug, Clone)]
 pub struct ADBRsaKey {
-    private_key: RsaPrivateKey,
+    private_key: PrivateKey,
 }
 
 impl ADBRsaKey {
     pub fn new_random() -> Result<Self> {
+        // ADB requires 2048-bit ones
         Ok(Self {
-            private_key: RsaPrivateKey::new(&mut rsa::rand_core::OsRng, ADB_PRIVATE_KEY_SIZE)?,
+            private_key: PrivateKey::new(&mut SysRng, ADB_PRIVATE_KEY_SIZE)?,
         })
     }
 
     pub fn new_from_pkcs8(pkcs8_content: &str) -> Result<Self> {
         Ok(Self {
-            private_key: RsaPrivateKey::from_pkcs8_pem(pkcs8_content)?,
+            private_key: PrivateKey::from_pkcs8_pem(pkcs8_content)?,
         })
     }
 
@@ -68,8 +70,9 @@ impl ADBRsaKey {
         // Helped from project: https://github.com/hajifkd/webadb
         // Source code: https://android.googlesource.com/platform/system/core/+/refs/heads/main/libcrypto_utils/android_pubkey.cpp
         // Useful function `android_pubkey_encode()`
-        let mut adb_rsa_pubkey =
-            ADBRsaInternalPublicKey::new(self.private_key.e(), self.private_key.n())?;
+        let exponent = BigUint::from_bytes_be(&self.private_key.e_bytes());
+        let modulus = BigUint::from_bytes_be(&self.private_key.n_bytes());
+        let mut adb_rsa_pubkey = ADBRsaInternalPublicKey::new(&exponent, &modulus)?;
 
         // r32 = 2 ^ 32
         let r32 = BigUint::from_u64(1 << 32).ok_or(RustADBError::ConversionError)?;
@@ -145,7 +148,7 @@ fn set_bit(n: usize) -> Result<BigUint> {
 mod tests {
     use super::{ANDROID_PUBKEY_MODULUS_SIZE, set_bit, to_padded_bytes_le};
     use crate::message_devices::models::ADBRsaKey;
-    use rsa::BigUint;
+    use num_bigint::BigUint;
 
     #[test]
     fn test_pubkey_gen() {
@@ -198,6 +201,24 @@ ile69MHFENUePSpuRSiF3Z02
     Awu6BlgK37TUn0JdK0Z6Z4RaEIaNiEI0d5CoP6zQKV2QQnlscYpdsaUW5t9/F\
     LioVXPwrz0tx35JyIUZPPYwEAAQA= ";
         assert_eq!(&pub_key[..pub_key_adb.len()], pub_key_adb);
+    }
+
+    #[test]
+    fn test_random_key() {
+        use rsa::Pkcs1v15Sign;
+        use rsa::traits::PublicKeyParts;
+
+        let key = ADBRsaKey::new_random().expect("cannot generate random key");
+        // ADB only accepts 2048-bit keys
+        assert_eq!(key.private_key.n_bytes().len(), ANDROID_PUBKEY_MODULUS_SIZE);
+
+        // ADB auth token is 20 bytes long, signed as a SHA-1 digest
+        let token = [0x42u8; 20];
+        let signature = key.sign(token).expect("cannot sign token");
+        key.private_key
+            .to_public_key()
+            .verify(Pkcs1v15Sign::new::<sha1::Sha1>(), &token, &signature)
+            .expect("signature does not verify");
     }
 
     #[test]

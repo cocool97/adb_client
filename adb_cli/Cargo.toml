@@ -14,19 +14,27 @@ version.workspace = true
 workspace = true
 
 [dependencies]
-adb_client = { version = "^4.0.0", features = ["mdns", "usb"] }
-clap = { version = "4.6.7", features = ["derive"] }
-ctrlc = { version = "3.5.0" }
-env_logger = { version = "0.11.11" }
-log = { version = "0.4.34" }
-tabwriter = { version = "1.4.1" }
+adb_client = { version = "^4.0.0", default-features = false, features = ["framebuffer", "mdns", "usb"] }
+clap = { version = "4.6.10", default-features = false, features = [
+    "color",
+    "derive",
+    "error-context",
+    "help",
+    "std",
+    "suggestions",
+    "usage",
+] }
+ctrlc = { version = "3.5.3", default-features = false }
+env_logger = { version = "0.11.12", default-features = false, features = ["auto-color", "humantime", "regex"] }
+log = { version = "0.4.35", default-features = false }
+tabwriter = { version = "1.4.1", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
-termios = { version = "0.3.3" }
+termios = { version = "0.3.3", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
-winapi-util = { version = "0.1.11" }
-windows-sys = { version = "0.61.2", features = [
+winapi-util = { version = "0.1.11", default-features = false }
+windows-sys = { version = "0.101.0", default-features = false, features = [
     "Win32_System_Console",
 ] }
 
